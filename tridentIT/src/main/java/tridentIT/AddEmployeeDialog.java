@@ -137,7 +137,7 @@ public class AddEmployeeDialog extends JDialog {
 
 	private void save() {
 
-		String id = idField.getText().trim();
+		int id = Integer.parseInt(idField.getText());
 		String firstName = firstNameField.getText().trim();
 		String lastName = lastNameField.getText().trim();
 		String name = firstName + " " + lastName; // saved as one name, like "Sarah Jones"
@@ -146,7 +146,7 @@ public class AddEmployeeDialog extends JDialog {
 		String email = emailField.getText().trim();
 
 		// Check that everything was filled in
-		if (id.isEmpty() || firstName.isEmpty() || lastName.isEmpty() || department.isEmpty() || email.isEmpty()) {
+		if (idField.getText().strip().isEmpty() || firstName.isEmpty() || lastName.isEmpty() || department.isEmpty() || email.isEmpty()) {
 			showWarning("Please fill in every field.");
 			return;
 		}
@@ -167,9 +167,9 @@ public class AddEmployeeDialog extends JDialog {
 		// Save to the database (update if editing, add if new)
 		boolean ok;
 		if (existing == null) {
-			ok = databaseManager.addEmp(Integer.parseInt(id), name, department, email);
+			ok = databaseManager.addEmp(id, name, department, email);
 		} else {
-			ok = databaseManager.updateEmployee(Integer.parseInt(id), name, department, email);
+			ok = databaseManager.updateEmployee(id, name, department, email);
 		}
 
 		if (ok) {
