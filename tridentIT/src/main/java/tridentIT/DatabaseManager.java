@@ -384,6 +384,23 @@ public class DatabaseManager {
 			return Collections.emptyList(); // If query fails, return empty list to avoid crash
 		}
 	}
+	
+	public List<Integer> getAllEquipmentIDs()
+	{
+		// Establish connection
+				try (var conn = getConnection()) {
+					PreparedStatement st = conn.prepareStatement(queryAllEquip); // Prepare statement to select all equipment
+					ResultSet rs = st.executeQuery(); // Execute query, store all equipment
+					List<Integer> result = new ArrayList<Integer>(); // Store all equipment in a list
+					while (rs.next()) {
+						result.add(rs.getInt("equip_id"));
+					}
+					return result; // Return the full list of equipment
+				} catch (SQLException e) {
+					System.out.println("Failed to query all equipment from database.");
+					return Collections.emptyList(); // If query fails, return empty list to avoid crash
+				}
+	}
 
 	// Get all maintenance records from the Maintenance table
 	public List<List<Object>> getAllMaint() {
