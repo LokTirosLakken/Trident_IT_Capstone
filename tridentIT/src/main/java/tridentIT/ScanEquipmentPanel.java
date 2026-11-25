@@ -2,9 +2,29 @@ package tridentIT;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Frame;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.sql.Date;
+import java.time.LocalDate;
+import java.util.List;
 
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 
 public class ScanEquipmentPanel extends JPanel {
 
@@ -12,12 +32,19 @@ public class ScanEquipmentPanel extends JPanel {
 	 * 
 	 */
 	private static final long serialVersionUID = -5318246191197704328L;
-	
+
 	DatabaseManager databaseManager;
+
+	final JTextField idField = new JTextField(20);
+	final JTextField serialField = new JTextField(20);
+	final JTextField manuField = new JTextField(20);
+	final JTextField descField = new JTextField(20);
+	final JTextField typeField = new JTextField(20);
+	final JTextField condField = new JTextField(20);
 
 	public ScanEquipmentPanel(DatabaseManager databaseManager) {
 		this.databaseManager = databaseManager;
-		
+
 		setBackground(new Color(245, 247, 250));
 		setLayout(new BorderLayout(0, 20));
 		setBorder(BorderFactory.createEmptyBorder(35, 40, 35, 40));
@@ -66,7 +93,6 @@ public class ScanEquipmentPanel extends JPanel {
 		resultArea.setBackground(new Color(245, 247, 250));
 		resultArea.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-		
 		scanField.addActionListener(_ -> {
 			String code = scanField.getText().trim();
 			if (!code.isEmpty()) {
@@ -75,21 +101,120 @@ public class ScanEquipmentPanel extends JPanel {
 				scanField.setText("");
 			}
 		});
-		
 
-		scanBtn.addActionListener(_ -> {
-			String code = scanField.getText().trim();
-			if (!code.isEmpty()) {
-				resultArea.setText("Loaded Asset Details: [" + code.toUpperCase()
-						+ "]\n• Type: Dell Latitude 7430\n• Status: Assigned\n• Holder: Sarah Jenkins (Marketing)\n• Condition: Good");
-				scanField.setText("");
-			}
-		});
+		scanBtn.addActionListener(_ -> scanDialog());
 
 		centerCard.add(scanInputPanel, BorderLayout.NORTH);
 		centerCard.add(new JScrollPane(resultArea), BorderLayout.CENTER);
 
 		add(header, BorderLayout.NORTH);
 		add(centerCard, BorderLayout.CENTER);
+	}
+
+	private void scanDialog() {
+		JDialog dialogBox = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Bulk Checkout Cart", true);
+
+		JPanel form = new JPanel(new GridBagLayout());
+		form.setBackground(Color.WHITE);
+		form.setBorder(BorderFactory.createEmptyBorder(20, 25, 10, 25));
+
+		addRow(form, 0, "Equipment ID", idField);
+		addRow(form, 1, "Serial Number", serialField);
+		addRow(form, 2, "Manufacturer", manuField);
+		addRow(form, 3, "Description", descField);
+		addRow(form, 4, "Type", typeField);
+		addRow(form, 5, "Condition", condField);
+
+		// Buttons
+		JButton saveButton = new JButton("Save");
+		JButton cancelButton = new JButton("Cancel");
+
+		saveButton.addActionListener(_ -> {
+			save();
+			dialogBox.dispose();
+		});
+		cancelButton.addActionListener(_ -> dialogBox.dispose());
+
+		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+		buttons.setBackground(Color.WHITE);
+		buttons.setBorder(BorderFactory.createEmptyBorder(0, 15, 10, 15));
+		buttons.add(cancelButton);
+		buttons.add(saveButton);
+
+		// Put it all together
+		dialogBox.getContentPane().setBackground(Color.WHITE);
+		dialogBox.add(form, BorderLayout.CENTER);
+		dialogBox.add(buttons, BorderLayout.SOUTH);
+
+		// Pressing Enter clicks Save
+		dialogBox.getRootPane().setDefaultButton(saveButton);
+
+		dialogBox.pack();
+		dialogBox.setResizable(false);
+		dialogBox.setLocationRelativeTo(SwingUtilities.getWindowAncestor(this));
+		dialogBox.setVisible(true);
+	}
+
+	private void save() {
+
+		int id = -1;
+		// If no equipment ID is entered, automatically find the next available one to
+		// assign.
+		if (idField.getText().trim().isEmpty()) {
+			List<Integer> equip_ids = databaseManager.getAllEquipmentIDs();
+			for (int i = 0; i < 100000; i++) {
+				if (!equip_ids.contains(i)) {
+					id = i;
+					break;
+				}
+			}
+		} else {
+			id = Integer.parseInt(idField.getText().trim());
+		}
+
+		if (id < 0 || id > 100000) {
+			showWarning("Too many equipment items registered or invalid number entered.");
+			return;
+		}
+
+		String serial = serialField.getText().trim();
+		String manu = manuField.getText().trim();
+		String desc = descField.getText().trim();
+		String type = typeField.getText().trim();
+		String cond = condField.getText().trim();
+
+		// Check that everything was filled in
+		if (serial.isEmpty() || manu.isEmpty() || desc.isEmpty() || type.isEmpty() || cond.isEmpty()) {
+			showWarning("Please fill in every field.");
+			return;
+		}
+
+		// Save to the database (update if editing, add if new)
+		databaseManager.addEquip(id, serial, manu, desc, type, cond, Date.valueOf(LocalDate.now()));
+	}
+
+	private void showWarning(String message) {
+		JOptionPane.showMessageDialog(this, message, "Add Equipment", JOptionPane.WARNING_MESSAGE);
+	}
+
+	private void addRow(JPanel form, int row, String labelText, JComponent field) {
+
+		JLabel label = new JLabel(labelText);
+		label.setFont(new Font("SansSerif", Font.BOLD, 12));
+		label.setForeground(new Color(30, 41, 59));
+
+		GridBagConstraints c = new GridBagConstraints();
+		c.gridy = row;
+		c.insets = new Insets(6, 0, 6, 12);
+		c.anchor = GridBagConstraints.WEST;
+
+		c.gridx = 0;
+		form.add(label, c);
+
+		c.gridx = 1;
+		c.fill = GridBagConstraints.HORIZONTAL;
+		c.weightx = 1;
+		c.insets = new Insets(6, 0, 6, 0);
+		form.add(field, c);
 	}
 }
