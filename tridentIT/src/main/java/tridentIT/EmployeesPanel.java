@@ -46,6 +46,7 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
+import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
 
 // -------------------------
@@ -153,7 +154,7 @@ public class EmployeesPanel extends JPanel {
 		styleTable();
 
 		// fill the table with employees from the database
-		refresh();
+		refreshTable();
 
 		// -------------------------
 		// Add Subtitle, Search Bar, Table, and Tip
@@ -306,24 +307,31 @@ public class EmployeesPanel extends JPanel {
 		table.setFocusable(false);
 		table.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
+		// -----------------------
+		// Format cells
+		// -----------------------
+
+		TableColumnModel m = table.getColumnModel();
+
 		// Column widths
 		int[] widths = { 110, 150, 150, 260, 150, 40 };
 		for (int i = 0; i < widths.length; i++) {
-			table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+			m.getColumn(i).setPreferredWidth(widths[i]);
 		}
-		table.getColumnModel().getColumn(5).setMaxWidth(50);
+		m.getColumn(5).setMaxWidth(50);
 
 		// Plain text columns get some left padding
 		DefaultTableCellRenderer textRenderer = new DefaultTableCellRenderer();
 		textRenderer.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
-		for (int i = 0; i < 4; i++) {
-			table.getColumnModel().getColumn(i).setCellRenderer(textRenderer);
+
+		m.getColumn(0).setCellRenderer(new EmpIDRenderer()); // Format Employee ID
+		for (int i = 1; i < 4; i++) {
+			m.getColumn(i).setCellRenderer(textRenderer);
 		}
 
 		// Pill column and arrow column
-		table.getColumnModel().getColumn(4).setCellRenderer(new PillRenderer());
-
-		table.getColumnModel().getColumn(5).setCellRenderer(new TableCellRenderer() {
+		m.getColumn(4).setCellRenderer(new PillRenderer());
+		m.getColumn(5).setCellRenderer(new TableCellRenderer() {
 			@Override
 			public Component getTableCellRendererComponent(JTable t, Object value, boolean sel, boolean focus, int row,
 					int col) {
@@ -374,7 +382,7 @@ public class EmployeesPanel extends JPanel {
 	// Load Employees From the Database
 	// -------------------------
 
-	private void refresh() {
+	private void refreshTable() {
 		model.setRowCount(0);
 
 		List<List<Object>> available = databaseManager.getAllEmp();
@@ -396,7 +404,7 @@ public class EmployeesPanel extends JPanel {
 		dialog.setVisible(true); // waits here until the popup closes
 
 		if (dialog.isSaved()) {
-			refresh(); // show the new employee
+			refreshTable(); // show the new employee
 		}
 	}
 
@@ -404,14 +412,14 @@ public class EmployeesPanel extends JPanel {
 	// Details popup with Edit / Delete / Close
 	// -------------------------
 
-	private void showEmployeeOptions(int r) {
+	private void showEmployeeOptions(int row) {
 
-		Object[] employee = { String.valueOf(model.getValueAt(r, 0)), String.valueOf(model.getValueAt(r, 1)),
-				String.valueOf(model.getValueAt(r, 2)), String.valueOf(model.getValueAt(r, 3)) };
+		Object[] employee = { String.valueOf(model.getValueAt(row, 0)), String.valueOf(model.getValueAt(row, 1)),
+				String.valueOf(model.getValueAt(row, 2)), String.valueOf(model.getValueAt(row, 3)) };
 
 		String message = "Employee ID: " + ((String) employee[0]) + "\nName: " + ((String) employee[1])
 				+ "\nDepartment: " + ((String) employee[2]) + "\nEmail: " + ((String) employee[3])
-				+ "\nActive Equipment: " + model.getValueAt(r, 4);
+				+ "\nActive Equipment: " + model.getValueAt(row, 4);
 
 		Object[] options = { "Edit", "Delete", "Close" };
 
@@ -434,7 +442,7 @@ public class EmployeesPanel extends JPanel {
 		dialog.setVisible(true);
 
 		if (dialog.isSaved()) {
-			refresh(); // show the changes
+			refreshTable(); // show the changes
 		}
 	}
 
@@ -452,7 +460,7 @@ public class EmployeesPanel extends JPanel {
 		}
 
 		if (databaseManager.deleteEmployee(id)) {
-			refresh(); // remove it from the table
+			refreshTable(); // remove it from the table
 		} else {
 			JOptionPane.showMessageDialog(this, "The employee could not be deleted. Check the Console for details.",
 					"Delete Employee", JOptionPane.WARNING_MESSAGE);
