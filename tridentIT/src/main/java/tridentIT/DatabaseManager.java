@@ -461,9 +461,9 @@ public class DatabaseManager {
 		}
 	}
 
-	public boolean employeeExists(String id) {
+	public boolean employeeExists(int emp_id) {
 		try (var conn = getConnection(); var st = conn.prepareStatement(employeeExistsQuery)) {
-			st.setString(1, id);
+			st.setInt(1, emp_id);
 			try (var rs = st.executeQuery()) {
 				return rs.next() && rs.getInt(1) > 0;
 			}
@@ -474,13 +474,21 @@ public class DatabaseManager {
 	}
 
 	// Get all history records from the History table
-	public ResultSet getAllHist() {
+	public List<List<Object>> getAllHist() {
 		try (var conn = getConnection()) {
-			PreparedStatement st = conn.prepareStatement(queryAllHist); // Prepare statement to select all history
-																		// records
+			PreparedStatement st = conn.prepareStatement(queryAllHist); // Prepare statement to select all history records
 			ResultSet rs = st.executeQuery(); // Execute query, store all history records
+			List<List<Object>> result = new ArrayList<List<Object>>(); // Store all history records in a list
+			while (rs.next()) {
+				List<Object> history = new ArrayList<Object>();
+				history.add(rs.getInt("equip_id"));
+				history.add(rs.getInt("emp_id"));
+				history.add(rs.getDate("checkout"));
+				history.add(rs.getDate("checkin"));
 
-			return rs; // Return all history records
+				result.add(history);
+			}
+			return result; // Return the full list of history records
 		} catch (SQLException e) {
 			System.out.println("Failed to query all history records from database.");
 			return null;
