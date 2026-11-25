@@ -49,7 +49,7 @@ public class ScanEquipmentPanel extends JPanel {
 		scanField.setFont(new Font("SansSerif", Font.PLAIN, 16));
 		scanField.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(210, 215, 220)),
 				BorderFactory.createEmptyBorder(10, 12, 10, 12)));
-		JButton scanBtn = new JButton("Lookup Asset");
+		JButton scanBtn = new JButton("Add New Asset");
 		scanBtn.setFont(new Font("SansSerif", Font.BOLD, 13));
 		scanBtn.setBackground(new Color(35, 90, 160));
 		scanBtn.setForeground(Color.WHITE);
@@ -66,6 +66,7 @@ public class ScanEquipmentPanel extends JPanel {
 		resultArea.setBackground(new Color(245, 247, 250));
 		resultArea.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
+		
 		scanField.addActionListener(_ -> {
 			String code = scanField.getText().trim();
 			if (!code.isEmpty()) {
@@ -74,6 +75,7 @@ public class ScanEquipmentPanel extends JPanel {
 				scanField.setText("");
 			}
 		});
+		
 
 		scanBtn.addActionListener(_ -> {
 			String code = scanField.getText().trim();
