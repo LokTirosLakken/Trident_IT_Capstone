@@ -8,16 +8,22 @@ import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.sql.Date;
 import java.time.LocalDate;
 import java.util.List;
 
+import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -25,6 +31,12 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.client.j2se.MatrixToImageWriter;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 
 public class ScanEquipmentPanel extends JPanel {
 
@@ -76,7 +88,7 @@ public class ScanEquipmentPanel extends JPanel {
 		scanField.setFont(new Font("SansSerif", Font.PLAIN, 16));
 		scanField.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(210, 215, 220)),
 				BorderFactory.createEmptyBorder(10, 12, 10, 12)));
-		JButton scanBtn = new JButton("Add New Asset");
+		JButton scanBtn = new JButton("+ Add New Asset");
 		scanBtn.setFont(new Font("SansSerif", Font.BOLD, 13));
 		scanBtn.setBackground(new Color(35, 90, 160));
 		scanBtn.setForeground(Color.WHITE);
@@ -112,7 +124,7 @@ public class ScanEquipmentPanel extends JPanel {
 	}
 
 	private void scanDialog() {
-		JDialog dialogBox = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Bulk Checkout Cart", true);
+		JDialog dialogBox = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Add Equipment", true);
 
 		JPanel form = new JPanel(new GridBagLayout());
 		form.setBackground(Color.WHITE);
@@ -190,6 +202,14 @@ public class ScanEquipmentPanel extends JPanel {
 		}
 
 		// Save to the database (update if editing, add if new)
+		try {
+			BufferedImage qr = generateQRCodeImage("" + id);
+			JOptionPane.showMessageDialog(this, "Equipment added successfully!", "Success",
+					JOptionPane.INFORMATION_MESSAGE, new ImageIcon(qr));
+			saveQRCodeImage(qr, id);
+		} catch (Exception e) {
+
+		}
 		databaseManager.addEquip(id, serial, manu, desc, type, cond, Date.valueOf(LocalDate.now()));
 	}
 
@@ -216,5 +236,29 @@ public class ScanEquipmentPanel extends JPanel {
 		c.weightx = 1;
 		c.insets = new Insets(6, 0, 6, 0);
 		form.add(field, c);
+	}
+
+	// Generate a QR code from given input text
+	public BufferedImage generateQRCodeImage(String barcodeText) throws Exception {
+		QRCodeWriter barcodeWriter = new QRCodeWriter();
+		BitMatrix bitMatrix = barcodeWriter.encode(barcodeText, BarcodeFormat.QR_CODE, 200, 200);
+
+		return MatrixToImageWriter.toBufferedImage(bitMatrix);
+	}
+
+	public void saveQRCodeImage(BufferedImage qr, int id) {
+		JFileChooser chooser = new JFileChooser();
+		chooser.setFileFilter(new FileNameExtensionFilter("*.png", "png"));
+		chooser.setSelectedFile(new File(String.format("EQP-%05d.png", id)));
+	    if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+	        File file = chooser.getSelectedFile();
+	        try {
+	            ImageIO.write(qr, "png", new File(file.getAbsolutePath()));
+	        } catch (IOException ex) {
+	            System.out.println("Failed to save image!");
+	        }
+	    } else {
+	        System.out.println("No file choosen!");
+	    }
 	}
 }
