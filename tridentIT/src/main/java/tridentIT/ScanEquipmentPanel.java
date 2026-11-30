@@ -108,28 +108,35 @@ public class ScanEquipmentPanel extends JPanel {
 		scanField.addActionListener(_ -> {
 			String code = scanField.getText().trim();
 			if (!code.isEmpty()) {
-				List<Object> searchResult = databaseManager.equipSearch(Integer.parseInt(code));
 				String result;
-				if(searchResult.get(6) == null)
-				{
-					result = String.format("""
-							Loaded Asset details: [EQP-%05d]
-							• Type: %s
-							• Status: %s
-							• Condition: %s
-							""", searchResult.get(0), searchResult.get(4), "Available", searchResult.get(5));
+				try {
+					List<Object> searchResult = databaseManager.equipSearch(Integer.parseInt(code));
+					if (searchResult.size() == 0) {
+						result = String.format("Equipment ID [EQP-%05d] not found.", Integer.parseInt(code));
+					} else if (searchResult.get(6) == null) {
+						result = String.format("""
+								Loaded Asset details: [EQP-%05d]
+								• Type: %s
+								• Status: %s
+								• Condition: %s
+								""", searchResult.get(0), searchResult.get(4), "Available", searchResult.get(5));
+					} else {
+						result = String.format("""
+								Loaded Asset details: [EQP-%05d]
+								• Type: %s
+								• Status: %s
+								• Holder: %s (%s)
+								• Condition: %s
+								""", searchResult.get(0), searchResult.get(4), "Assigned", searchResult.get(7),
+								searchResult.get(8), searchResult.get(5));
+					}
+				} catch (Exception e) {
+					result = """
+							Invalid input. Please only input numbers.
+							For example, for equipment EQP-00001, try only searching for "1".
+							""";
 				}
-				else
-				{
-					result = String.format("""
-							Loaded Asset details: [EQP-%05d]
-							• Type: %s
-							• Status: %s
-							• Holder: %s (%s)
-							• Condition: %s
-							""", searchResult.get(0), searchResult.get(4), "Assigned", searchResult.get(7), searchResult.get(8),searchResult.get(5));
-				}
-				
+
 				resultArea.setText(result);
 				scanField.setText("");
 			}
@@ -271,15 +278,15 @@ public class ScanEquipmentPanel extends JPanel {
 		JFileChooser chooser = new JFileChooser();
 		chooser.setFileFilter(new FileNameExtensionFilter("*.png", "png"));
 		chooser.setSelectedFile(new File(String.format("EQP-%05d.png", id)));
-	    if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-	        File file = chooser.getSelectedFile();
-	        try {
-	            ImageIO.write(qr, "png", new File(file.getAbsolutePath()));
-	        } catch (IOException ex) {
-	            System.out.println("Failed to save image!");
-	        }
-	    } else {
-	        System.out.println("No file choosen!");
-	    }
+		if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+			File file = chooser.getSelectedFile();
+			try {
+				ImageIO.write(qr, "png", new File(file.getAbsolutePath()));
+			} catch (IOException ex) {
+				System.out.println("Failed to save image!");
+			}
+		} else {
+			System.out.println("No file choosen!");
+		}
 	}
 }
