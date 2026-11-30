@@ -142,6 +142,14 @@ public class DatabaseManager {
 	private static final String queryAllEquip = """
 			    SELECT * FROM EQUIPMENT ORDER BY equip_id
 			""";
+	
+	// Query to search for specific equipment item
+	private static final String querySearchEquip = """
+			SELECT EQUIPMENT.*, EMPLOYEE.* FROM HISTORY
+			RIGHT JOIN EQUIPMENT ON (HISTORY.equip_id = EQUIPMENT.equip_id)
+			LEFT JOIN EMPLOYEE ON (HISTORY.emp_id = EMPLOYEE.emp_id)
+			WHERE checkin IS NULL AND EQUIPMENT.equip_id = ?
+		""";
 
 	// Query to get all maintenance records in the Maintenance table
 	private static final String queryAllMaint = """
@@ -160,8 +168,9 @@ public class DatabaseManager {
 			    SELECT * FROM EMPLOYEE ORDER BY emp_id
 			""";
 
+	// Query to search for whether a specific employee ID exists (count != 0)
 	private static final String employeeExistsQuery = """
-			SELECT COUNT(*) FROM EMPLOYEE WHERE UPPER(emp_id) = UPPER(?)
+			SELECT COUNT(*) FROM EMPLOYEE WHERE emp_id = ?
 			""";
 
 	// Query to get all history records in the History table
@@ -172,7 +181,7 @@ public class DatabaseManager {
 	// Query to get all active equipment
 	// If an item has not been checked back in, assume it is active
 	private static final String queryAllActive = """
-				SELECT EQUIPMENT.equip_id, desc, type, name, dept, date_added FROM HISTORY
+				SELECT EQUIPMENT.equip_id, desc, type, name, dept, date_added, condition FROM HISTORY
 				JOIN EQUIPMENT ON (HISTORY.equip_id = EQUIPMENT.equip_id)
 				JOIN EMPLOYEE ON (HISTORY.emp_id = EMPLOYEE.emp_id)
 				WHERE checkin IS NULL
@@ -195,8 +204,7 @@ public class DatabaseManager {
 		// Establish connection, then create table
 		try (Connection conn = getConnection()) {
 			Statement statement = conn.createStatement(); // Prepare statement for querying
-			// statement.execute(deletionQuery); // Delete existing table FOR TESTING
-			// PURPOSES ONLY
+			// statement.execute(deletionQuery); // Delete existing table FOR TESTING PURPOSES ONLY
 			statement.execute(equipmentCreationQuery); // Create Equipment table
 			statement.execute(maintCreationQuery); // Create Maintenance table
 			statement.execute(empCreationQuery); // Create Employee table
@@ -401,6 +409,36 @@ public class DatabaseManager {
 			System.out.println("Failed to query all equipment from database.");
 			return Collections.emptyList(); // If query fails, return empty list to avoid crash
 		}
+	}
+	
+	public List<Object> equipSearch(int equip_id) {
+		// Establish connection
+				try (Connection conn = getConnection()) {
+					PreparedStatement st = conn.prepareStatement(querySearchEquip); // Prepare statement to select all equipment
+					st.setInt(1, equip_id);
+					ResultSet rs = st.executeQuery(); // Execute query, store all equipment
+					List<Object> result = new ArrayList<Object>(); // Store all equipment in a list
+					while (rs.next()) {
+						result.add(rs.getInt("equip_id")); // Equipment info
+						result.add(rs.getString("serial"));
+						result.add(rs.getString("manu"));
+						result.add(rs.getString("desc"));
+						result.add(rs.getString("type"));
+						result.add(rs.getString("condition"));
+						result.add(rs.getInt("emp_id")); // Employee info
+						if (rs.wasNull()) {
+					        result.set(6, null);
+					    }
+						result.add(rs.getString("name"));
+						result.add(rs.getString("dept"));
+						result.add(rs.getString("email"));
+					}
+					return result; // Return the full list of equipment
+				} catch (SQLException e) {
+					System.out.println(e);
+					System.out.println("Failed to query all equipment from database.");
+					return Collections.emptyList(); // If query fails, return empty list to avoid crash
+				}
 	}
 
 	// Get all maintenance records from the Maintenance table

@@ -108,8 +108,29 @@ public class ScanEquipmentPanel extends JPanel {
 		scanField.addActionListener(_ -> {
 			String code = scanField.getText().trim();
 			if (!code.isEmpty()) {
-				resultArea.setText("Loaded Asset Details: [" + code.toUpperCase()
-						+ "]\n• Type: Dell Latitude 7430\n• Status: Assigned\n• Holder: Sarah Jenkins (Marketing)\n• Condition: Good");
+				List<Object> searchResult = databaseManager.equipSearch(Integer.parseInt(code));
+				String result;
+				if(searchResult.get(6) == null)
+				{
+					result = String.format("""
+							Loaded Asset details: [EQP-%05d]
+							• Type: %s
+							• Status: %s
+							• Condition: %s
+							""", searchResult.get(0), searchResult.get(4), "Available", searchResult.get(5));
+				}
+				else
+				{
+					result = String.format("""
+							Loaded Asset details: [EQP-%05d]
+							• Type: %s
+							• Status: %s
+							• Holder: %s (%s)
+							• Condition: %s
+							""", searchResult.get(0), searchResult.get(4), "Assigned", searchResult.get(7), searchResult.get(8),searchResult.get(5));
+				}
+				
+				resultArea.setText(result);
 				scanField.setText("");
 			}
 		});
