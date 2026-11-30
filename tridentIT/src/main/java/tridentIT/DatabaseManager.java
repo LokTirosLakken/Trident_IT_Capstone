@@ -210,9 +210,9 @@ public class DatabaseManager {
 	// Create a DB connection
 	public Connection getConnection() {
 		try {
-			var url = "jdbc:h2:./TridentDB;AUTO_SERVER=TRUE"; // Connection URL
-			var username = "Admin"; // DB username and password
-			var password = "Admin";
+			String url = "jdbc:h2:./TridentDB;AUTO_SERVER=TRUE"; // Connection URL
+			String username = "Admin"; // DB username and password
+			String password = "Admin";
 			return DriverManager.getConnection(url, username, password); // Return established connection
 		} catch (SQLException e) {
 			throw new RuntimeException("Failed to connect to database", e);
@@ -223,8 +223,8 @@ public class DatabaseManager {
 	public void addEquip(int equip_id, String serial, String manu, String desc, String type, String condition,
 			Date dateAdded) {
 		// Establish connection to DB
-		try (var conn = getConnection()) {
-			var st = conn.prepareStatement(insertEquipQuery); // Prepare statement for inserting values
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(insertEquipQuery); // Prepare statement for inserting values
 			st.setInt(1, equip_id); // Insert values into the prepared statement
 			st.setString(2, serial);
 			st.setString(3, manu);
@@ -243,8 +243,8 @@ public class DatabaseManager {
 	// Add passed maintenance record value to the Maintenance table
 	public void addMaint(int equip_id, Date maint_start, String notes) {
 		// Establish connection to DB
-		try (var conn = getConnection()) {
-			var st = conn.prepareStatement(insertMaintQuery); // Prepare statement for inserting values
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(insertMaintQuery); // Prepare statement for inserting values
 			st.setInt(1, equip_id); // Insert values into the prepared statement
 			st.setDate(2, maint_start);
 			st.setString(3, notes);
@@ -258,8 +258,8 @@ public class DatabaseManager {
 	// Update the notes field for a given maintenance record.
 	public void updateMaintNotes(int equip_id, Date maint_start, String notes) {
 		// Establish connection to DB
-		try (var conn = getConnection()) {
-			var st = conn.prepareStatement(updateMaintNotesQuery); // Prepare statement for updating value
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(updateMaintNotesQuery); // Prepare statement for updating value
 			st.setString(1, notes); // Insert values into the prepared statement
 			st.setInt(2, equip_id);
 			st.setDate(3, maint_start);
@@ -273,8 +273,8 @@ public class DatabaseManager {
 	// Update the maintenance end date field for a given maintenance record.
 	public void updateMaintEnd(int equip_id, Date maint_start, Date maint_end) {
 		// Establish connection to DB
-		try (var conn = getConnection()) {
-			var st = conn.prepareStatement(updateMaintEndQuery); // Prepare statement for updating value
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(updateMaintEndQuery); // Prepare statement for updating value
 			st.setDate(1, maint_end); // Insert values into the prepared statement
 			st.setInt(2, equip_id);
 			st.setDate(3, maint_start);
@@ -288,8 +288,8 @@ public class DatabaseManager {
 	// Add passed employee to the Employee table
 	public boolean addEmp(int emp_id, String name, String dept, String email) {
 		// Establish connection to DB
-		try (var conn = getConnection()) {
-			var st = conn.prepareStatement(insertEmpQuery); // Prepare statement for inserting values
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(insertEmpQuery); // Prepare statement for inserting values
 			st.setInt(1, emp_id); // Insert values into the prepared statement
 			st.setString(2, name);
 			st.setString(3, dept);
@@ -304,7 +304,8 @@ public class DatabaseManager {
 	}
 
 	public boolean updateEmployee(int emp_id, String name, String dept, String email) {
-		try (var conn = getConnection(); var st = conn.prepareStatement(updateEmployeeQuery)) {
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(updateEmployeeQuery);
 			st.setString(1, name);
 			st.setString(2, dept);
 			st.setString(3, email);
@@ -318,7 +319,8 @@ public class DatabaseManager {
 	}
 
 	public boolean deleteEmployee(int id) {
-		try (var conn = getConnection(); var st = conn.prepareStatement(deleteEmployeeQuery)) {
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(deleteEmployeeQuery);
 			st.setInt(1, id);
 			return st.executeUpdate() > 0;
 		} catch (SQLException e) {
@@ -331,8 +333,8 @@ public class DatabaseManager {
 	// Add passed history record to the History table
 	public void addHist(int equip_id, int emp_id, Date checkout) {
 		// Establish connection to DB
-		try (var conn = getConnection()) {
-			var st = conn.prepareStatement(insertHistQuery); // Prepare statement for inserting values
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(insertHistQuery); // Prepare statement for inserting values
 			st.setInt(1, equip_id); // Insert values into the prepared statement
 			st.setInt(2, emp_id);
 			st.setDate(3, checkout);
@@ -346,8 +348,8 @@ public class DatabaseManager {
 	// Update the History checkin field for a given history record.
 	public void updateHistCheckin(int equip_id, int emp_id, Date checkout, Date checkin) {
 		// Establish connection to DB
-		try (var conn = getConnection()) {
-			var st = conn.prepareStatement(updateHistCheckinQuery); // Prepare statement for updating value
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(updateHistCheckinQuery); // Prepare statement for updating value
 			st.setDate(1, checkin); // Insert values into the prepared statement
 			st.setInt(2, equip_id);
 			st.setInt(3, emp_id);
@@ -363,7 +365,7 @@ public class DatabaseManager {
 	// Get all equipment from the Equipment table
 	public List<List<Object>> getAllEquipment() {
 		// Establish connection
-		try (var conn = getConnection()) {
+		try (Connection conn = getConnection()) {
 			PreparedStatement st = conn.prepareStatement(queryAllEquip); // Prepare statement to select all equipment
 			ResultSet rs = st.executeQuery(); // Execute query, store all equipment
 			List<List<Object>> result = new ArrayList<List<Object>>(); // Store all equipment in a list
@@ -384,28 +386,27 @@ public class DatabaseManager {
 			return Collections.emptyList(); // If query fails, return empty list to avoid crash
 		}
 	}
-	
-	public List<Integer> getAllEquipmentIDs()
-	{
+
+	public List<Integer> getAllEquipmentIDs() {
 		// Establish connection
-				try (var conn = getConnection()) {
-					PreparedStatement st = conn.prepareStatement(queryAllEquip); // Prepare statement to select all equipment
-					ResultSet rs = st.executeQuery(); // Execute query, store all equipment
-					List<Integer> result = new ArrayList<Integer>(); // Store all equipment in a list
-					while (rs.next()) {
-						result.add(rs.getInt("equip_id"));
-					}
-					return result; // Return the full list of equipment
-				} catch (SQLException e) {
-					System.out.println("Failed to query all equipment from database.");
-					return Collections.emptyList(); // If query fails, return empty list to avoid crash
-				}
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(queryAllEquip); // Prepare statement to select all equipment
+			ResultSet rs = st.executeQuery(); // Execute query, store all equipment
+			List<Integer> result = new ArrayList<Integer>(); // Store all equipment in a list
+			while (rs.next()) {
+				result.add(rs.getInt("equip_id"));
+			}
+			return result; // Return the full list of equipment
+		} catch (SQLException e) {
+			System.out.println("Failed to query all equipment from database.");
+			return Collections.emptyList(); // If query fails, return empty list to avoid crash
+		}
 	}
 
 	// Get all maintenance records from the Maintenance table
 	public List<List<Object>> getAllMaint() {
 
-		try (var conn = getConnection()) {
+		try (Connection conn = getConnection()) {
 			PreparedStatement st = conn.prepareStatement(queryAllMaint); // Prepare statement to select all records
 			ResultSet rs = st.executeQuery(); // Execute query, store all records
 
@@ -430,7 +431,7 @@ public class DatabaseManager {
 	// Get all maintenance records from the Maintenance table
 	public List<List<Object>> getAllActiveMaint() {
 
-		try (var conn = getConnection()) {
+		try (Connection conn = getConnection()) {
 			PreparedStatement st = conn.prepareStatement(queryAllActiveMaint); // Prepare statement to select all
 																				// records
 			ResultSet rs = st.executeQuery(); // Execute query, store all records
@@ -455,7 +456,7 @@ public class DatabaseManager {
 
 	// Get all employees from the Employee table
 	public List<List<Object>> getAllEmp() {
-		try (var conn = getConnection()) {
+		try (Connection conn = getConnection()) {
 			PreparedStatement st = conn.prepareStatement(queryAllEmp); // Prepare statement to select all employees
 			ResultSet rs = st.executeQuery(); // Execute query, store all employees
 
@@ -479,9 +480,10 @@ public class DatabaseManager {
 	}
 
 	public boolean employeeExists(int emp_id) {
-		try (var conn = getConnection(); var st = conn.prepareStatement(employeeExistsQuery)) {
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(employeeExistsQuery);
 			st.setInt(1, emp_id);
-			try (var rs = st.executeQuery()) {
+			try (ResultSet rs = st.executeQuery()) {
 				return rs.next() && rs.getInt(1) > 0;
 			}
 		} catch (SQLException e) {
@@ -492,8 +494,9 @@ public class DatabaseManager {
 
 	// Get all history records from the History table
 	public List<List<Object>> getAllHist() {
-		try (var conn = getConnection()) {
-			PreparedStatement st = conn.prepareStatement(queryAllHist); // Prepare statement to select all history records
+		try (Connection conn = getConnection()) {
+			PreparedStatement st = conn.prepareStatement(queryAllHist); // Prepare statement to select all history
+																		// records
 			ResultSet rs = st.executeQuery(); // Execute query, store all history records
 			List<List<Object>> result = new ArrayList<List<Object>>(); // Store all history records in a list
 			while (rs.next()) {
@@ -514,7 +517,7 @@ public class DatabaseManager {
 
 	// Get all equipment currently assigned to an employee
 	public List<List<Object>> getAllActive() {
-		try (var conn = getConnection()) {
+		try (Connection conn = getConnection()) {
 			PreparedStatement st = conn.prepareStatement(queryAllActive); // Prepare statement to select all active
 			ResultSet rs = st.executeQuery(); // Execute query, store all active equipment
 
@@ -547,7 +550,7 @@ public class DatabaseManager {
 	}
 
 	public List<List<Object>> getAllAvailable() {
-		try (var conn = getConnection()) {
+		try (Connection conn = getConnection()) {
 			PreparedStatement st = conn.prepareStatement(queryAllAvailable); // Prepare statement to select all active
 																				// formatting
 			ResultSet rs = st.executeQuery(); // Execute query, store all active equipment
